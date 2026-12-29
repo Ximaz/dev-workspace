@@ -28,12 +28,17 @@
         "/etc/opencode/plugins/websearch.js"
     ],
     "instructions": ["/etc/opencode/AGENTS.md"],
+    "formatter": {
+        "shfmt": { "disabled": true },
+        "uv": { "disabled": true }
+    },
     "mcp": {
         "servers": {
             "playwright": {
                 "type": "local",
                 "command": ["node", "/opt/agent/node_modules/@playwright/mcp/cli.js", "--headless", "--no-sandbox", "--isolated",
-                            "--executable-path", "/usr/bin/chromium-browser", "--output-dir", "/tmp/playwright", "--file-paths", "absolute"],
+                            "--executable-path", "/usr/bin/chromium-browser", "--output-dir", "/tmp/playwright", "--file-paths", "absolute",
+                            "--caps", "vision,pdf,devtools"],
                 "timeout": { "startup": 60000, "execution": 120000 }
             }
         }

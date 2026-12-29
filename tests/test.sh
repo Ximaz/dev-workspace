@@ -69,7 +69,9 @@ check "web search on unless turned off" 'compose_env | grep -F "http://searxng:8
 check "workspace rules, ponytail"    'said "Working in this workspace" && said "Check your work before you report it" && said "PONYTAIL MODE ACTIVE" && said ponytail-review'
 # The first listing in a directory returns before the server is up, hence the retries.
 check "Playwright MCP connects"      'for _ in {1..10}; do out=$(remote "opencode mcp list"); grep -q "playwright.* connected" <<<"$out" && break; sleep 1; done; echo "$out"; grep -q "playwright.* connected" <<<"$out"'
-check "Playwright renders a page"    'ask BROWSE | grep FOUND-IT'
+check "Playwright renders a page, saves a PDF" 'ask BROWSE | grep FOUND-IT && remote "ls /tmp/playwright/*.pdf"'
+# gofmt is what every Go project uses; shfmt would restyle scripts that never asked for it.
+check "formats Go on write, leaves shell alone" 'ask WRITEGO && remote "grep -qx \"func main() {}\" fmt/x.go" && ask WRITESH && remote "grep -q \"^        echo\" fmt/x.sh"'
 
 # Part 2
 mkdir -m 777 "$tmp/data"
