@@ -12,7 +12,7 @@ The pin is in backticks: a version, or the first 12 characters of a commit, afte
 | SearXNG | `2026.12.26-34c191342` | `hub:searxng/searxng` | `compose.yaml` also holds its multi-arch digest |
 | actions/checkout | v7.0.1 `3d3c42e5aac5` | `github:actions/checkout` | |
 | **Agent, MCP server and skills** | | | |
-| opencode | `2.6.7` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema. `tests/fake_llm.py` calls the MCP tool the way opencode offers it |
+| opencode | `2.7.0` | `npm:@opencode/cli` | Check that `build/rootfs/etc/opencode` still matches its config schema. `tests/fake_llm.py` calls the MCP tool the way opencode offers it |
 | ponytail (skills, plugin) | `5.4.0` | `npm:@dietrichgebert/ponytail` | `opencode.json` loads its `.opencode/plugins` folder |
 | Playwright MCP | `0.0.88` | `npm:@playwright/mcp` | Drives Fedora's Chromium, not its own: `opencode.json` holds the flags for that |
 | **Development tools** | | | |
