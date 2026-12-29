@@ -1,10 +1,12 @@
 """Minimal OpenRouter-style endpoint for test.sh: answers PONG and records requests in /tmp/req.jsonl.
-Asked to SEARCH, READENV or BROWSE, the model calls the matching tool once if it is offered, then says FOUND-IT if the
+Asked to SEARCH, READENV, WRITEGO, WRITESH or BROWSE, the model calls the matching tool once if it is offered, then says FOUND-IT if the
 result holds it. The same server plays SearXNG (/search) and a web page whose title only exists once its script ran (/page).
 opencode offers MCP tools as JavaScript functions inside its `execute` tool, not as tools of their own."""
 import json, http.server
 CALLS={"SEARCH":("websearch",{"query":"needle"}),"READENV":("read",{"path":"/tmp/x.qa.env"}),
-       "BROWSE":("execute",{"code":'return await tools.playwright.browser_navigate({ url: "http://127.0.0.1:9000/page" })'})}
+       "WRITEGO":("write",{"path":"/home/agent/fmt/x.go","content":"package main\nfunc main(){}\n"}),
+       "WRITESH":("write",{"path":"/home/agent/fmt/x.sh","content":"if true; then\n        echo hi\nfi\n"}),
+       "BROWSE":("execute",{"code":'return [await tools.playwright.browser_navigate({ url: "http://127.0.0.1:9000/page" }), await tools.playwright.browser_pdf_save({})]'})}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a): pass
     def out(s,b,t):

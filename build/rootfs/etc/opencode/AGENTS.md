@@ -14,9 +14,11 @@ Prefer the fast tool: `rg` over grep, `fd` over find, `sd` over sed for replacem
 
 ## Check your work before you report it
 
-Build it, run its tests and its linter, and read the output: do not say something works because it should.
+Build it, run its tests and its linter, and read the output: do not say something works because it should. Nothing reports type errors to you as you edit, so ask for them: `go vet ./...`, `cargo clippy`, `npx tsc --noEmit`, `uvx ty check`, `clang-tidy`.
 
-For anything with a web page, look at it. Start the server on localhost, then use the `playwright` tools, which drive a headless Chromium: navigate, read the page snapshot and the console messages, click through the change, take a screenshot. For a project's own Playwright tests, run `npx playwright install chromium` once.
+Files you write are formatted for you with `gofmt`, `rustfmt` and `zig fmt`, and with Prettier, Biome, Ruff or `clang-format` in a project that is set up for one. Read a file again before editing it a second time.
+
+For anything with a web page, look at it. Start the server on localhost, then use the `playwright` tools, which drive a headless Chromium: navigate, read the page snapshot and the console messages, click through the change, take a screenshot. They can also save the page as a PDF, record a trace or a video of what you do, and click at coordinates when an element has no accessible name. For a project's own Playwright tests, run `npx playwright install chromium` once.
 
 ## Docker
 
