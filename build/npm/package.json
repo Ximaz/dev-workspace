@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "dependencies": {
+    "@dietrichgebert/ponytail": "5.4.0",
+    "@opencode/cli": "2.6.7",
+    "@playwright/mcp": "0.0.88",
+    "pnpm": "12.31.0"
+  }
+}

@@ -1,0 +1,9 @@
+# Identity and signing key are written by the entrypoint at each start, from the container's environment.
+[include]
+	path = /etc/agent/gitconfig
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = /etc/agent/allowed_signers
+[init]
+	defaultBranch = main

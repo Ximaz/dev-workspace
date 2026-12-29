@@ -1,0 +1,66 @@
+services:
+  dev:
+    build:
+      context: .
+      args: { UID: "${UID:-1000}", GID: "${GID:-1000}" }
+    image: ghcr.io/ximaz/dev-workspace:${VERSION:-latest}
+    environment:
+      SSH_PUBLIC_KEY: ${SSH_PUBLIC_KEY:?set it to the content of your .pub file}
+      INFERENCE_SERVER_URL: ${INFERENCE_SERVER_URL:?set it to the OpenAI-compatible base URL of your model server}
+      # Web search is on unless .env has an empty WEB_SEARCH_URL= line.
+      WEB_SEARCH_URL: ${WEB_SEARCH_URL-http://searxng:8080}
+      GIT_USER_NAME: ${GIT_USER_NAME:-}
+      GIT_USER_EMAIL: ${GIT_USER_EMAIL:-}
+      GIT_SIGNING_KEY: ${GIT_SIGNING_KEY:-}
+    # One network for both: what the agent publishes with `docker run -p` is on its localhost.
+    network_mode: service:docker
+    depends_on: [docker]
+    volumes:
+      - ./data:/home/agent
+      - local:/home/agent/.local
+      - docker-certs:/certs/client:ro
+    shm_size: 1gb # Chromium
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # The agent's own Docker daemon: rootless, so root in its containers is an unprivileged user here. That needs user
+  # namespaces, hence the two capabilities and the lifted filters; it is still far from --privileged.
+  docker:
+    image: docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
+    # Owns the network that dev joins, so dev's ssh port and host alias are declared here.
+    ports: ["127.0.0.1:${SSH_PORT:-2222}:2222"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      # Same paths as in dev: the daemon resolves the agent's bind mounts (-v ~/project:/app) on this side.
+      - ./data:/home/agent
+      - local:/home/agent/.local
+      - docker-certs:/certs/client
+      - docker-data:/home/rootless/.local/share/docker
+    devices: ["/dev/net/tun"]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"]
+
+  # Web search, only reachable by dev. `docker compose up -d --scale searxng=0` leaves it out.
+  searxng:
+    image: searxng/searxng:2026.12.26-34c191342@sha256:65fbc80818551d6709ec3e231a4c33fa10fa51102be750fae1cffa0f5d29103b
+    user: searxng
+    # SearXNG refuses to start with its default secret; nothing needs it to survive a restart.
+    entrypoint: [sh, -c, 'SEARXNG_SECRET=$$(head -c 32 /dev/urandom | base64) exec /usr/local/searxng/entrypoint.sh']
+    configs:
+      - source: searxng
+        target: /etc/searxng/settings.yml
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  local:
+  docker-certs:
+  docker-data:
+
+configs:
+  searxng:
+    content: |
+      use_default_settings: true
+      search:
+        formats: [html, json]

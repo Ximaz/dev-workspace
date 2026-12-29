@@ -1,0 +1,40 @@
+#!/bin/bash
+# Runs as the unprivileged user: installs the public key(s) and the git identity, then becomes sshd.
+set -euo pipefail
+
+[[ -w ~ ]] || { echo "the folder mounted on $HOME must be writable by uid $(id -u)" >&2; exit 1; }
+# A mounted folder hides the image's dotfiles.
+cp -r --update=none /etc/skel/. ~/
+
+cd /etc/agent
+umask 077
+printf '%s\n' "${SSH_PUBLIC_KEY:-}" > authorized_keys
+ssh-keygen -lf authorized_keys || { echo "SSH_PUBLIC_KEY must hold at least one valid public key" >&2; exit 1; }
+[[ ${INFERENCE_SERVER_URL:-} ]] || { echo "INFERENCE_SERVER_URL must be the base URL of your model server" >&2; exit 1; }
+
+# Git identity and commit signing, from the environment at each start. Only the public key comes in: git asks
+# the operator's forwarded ssh agent (ssh -A) to sign and to push, so no private key is ever stored here.
+: > gitconfig
+: > allowed_signers
+[[ -z ${GIT_USER_NAME:-} ]] || git config -f gitconfig user.name "$GIT_USER_NAME"
+[[ -z ${GIT_USER_EMAIL:-} ]] || git config -f gitconfig user.email "$GIT_USER_EMAIL"
+if [[ ${GIT_SIGNING_KEY:-} ]]; then
+  ssh-keygen -lf <(echo "$GIT_SIGNING_KEY") >/dev/null || { echo "GIT_SIGNING_KEY must be an ssh public key (the content of a .pub file)" >&2; exit 1; }
+  echo "${GIT_USER_EMAIL:-agent} $GIT_SIGNING_KEY" > allowed_signers
+  git config -f gitconfig user.signingKey "key::$GIT_SIGNING_KEY"
+  git config -f gitconfig commit.gpgSign true
+  git config -f gitconfig tag.gpgSign true
+fi
+
+# Host key is per deployment (never in the image) and lives in the ~/.local volume.
+hostkey=~/.local/state/ssh/ssh_host_ed25519_key
+mkdir -p "${hostkey%/*}"
+[[ -f $hostkey ]] || ssh-keygen -q -t ed25519 -N '' -C '' -f "$hostkey"
+umask 022
+
+# sshd starts sessions with a clean environment; hand them the container's.
+env=()
+for v in LANG OPENCODE_DISABLE_MODELS_FETCH DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH INFERENCE_SERVER_URL WEB_SEARCH_URL; do
+  env+=("\"$v=${!v:-}\"")
+done
+exec /usr/bin/sshd -D -e -o "SetEnv=${env[*]}"
